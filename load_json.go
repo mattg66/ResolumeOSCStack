@@ -22,7 +22,7 @@ type Resolume struct {
 type Config struct {
 	OSCListenPort uint     `json:"osc_listen_port" validate:"required,port"`
 	Resolume      Resolume `json:"resolume" validate:"required"`
-	QLab          *QLab   `json:"qlab,omitempty" validate:"omitempty"`
+	QLab          *QLab    `json:"qlab,omitempty" validate:"omitempty"`
 }
 
 func LoadJSON[T any](filename string) (T, error) {

@@ -16,7 +16,7 @@ type CompositionConfig struct {
 	} `json:"name"`
 	Columns []struct {
 		Name struct {
-			ID   int64 `json:"id"`
+			ID    int64  `json:"id"`
 			Value string `json:"value"`
 		} `json:"name"`
 	} `json:"columns"`
@@ -54,22 +54,21 @@ func (s *safeConfig) get() *CompositionConfig {
 	defer s.mu.RUnlock()
 	return s.runningConfig
 }
+
+// Send forwards data to Resolume, or drops it with a log line when not connected.
 func (s *safeClient) Send(data []byte) {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	s.c.Send(data)
+	c := s.c
+	s.mu.RUnlock()
+	if c == nil || !c.Send(data) {
+		log.Printf("Not connected to Resolume, dropped: %s", data)
+	}
 }
 
 func (s *safeClient) set(c *WSClient) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.c = c
-}
-
-func (s *safeClient) get() *WSClient {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.c
 }
 
 type WSAction struct {
@@ -85,7 +84,7 @@ func main() {
 
 	blackout := NewBlackoutMonitor(config.QLab)
 
-	connect(config, sc, runningConfig, blackout)
+	go runResolume(config, sc, runningConfig, blackout)
 
 	d := osc.NewStandardDispatcher()
 
