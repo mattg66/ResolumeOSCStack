@@ -104,8 +104,10 @@ func (ws *WSClient) writePump() {
 	}
 }
 
-// Send queues a message for Resolume. It never blocks: if the connection is
-// gone or the queue is full the message is dropped.
+// Send queues a message for Resolume, waiting for room in the queue if a burst
+// (such as subscribing to every clip on a new composition) has filled it. It
+// returns false only if the connection has ended; it cannot block forever,
+// because the write deadline and ping keepalive close a dead connection.
 func (ws *WSClient) Send(msg []byte) bool {
 	select {
 	case <-ws.done:
@@ -115,7 +117,7 @@ func (ws *WSClient) Send(msg []byte) bool {
 	select {
 	case ws.outgoing <- msg:
 		return true
-	default:
+	case <-ws.done:
 		return false
 	}
 }
